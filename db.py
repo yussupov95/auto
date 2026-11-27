@@ -1,4 +1,4 @@
-"""База данных (SQLite): пользователи, объявления, обращения в поддержку."""
+"""База данных (SQLite): пользователи, объявления, обращения в поддержку, модерация чата."""
 import json, sqlite3
 
 db = sqlite3.connect("bot.db", check_same_thread=False)
@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, state TEXT DEFAULT 'men
   free_used INT DEFAULT 0, credits INT DEFAULT 0, banned INT DEFAULT 0);
 CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INT, data TEXT, status TEXT, url TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INT, status TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS staff(id INTEGER PRIMARY KEY, role INT);
+CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY, nick TEXT DEFAULT '', warns INT DEFAULT 0, warn_ts REAL DEFAULT 0,
+  muted INT DEFAULT 0, ban INT DEFAULT 0, all_n INT DEFAULT 0);
+CREATE TABLE IF NOT EXISTS mlog(id INTEGER PRIMARY KEY AUTOINCREMENT, actor INT, act TEXT, target INT, reason TEXT, ts REAL);
 """)
 
 

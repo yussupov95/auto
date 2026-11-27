@@ -4,13 +4,14 @@ from vk_api.bot_longpoll import VkBotLongPoll, VkBotEventType
 import config as cfg
 from db import U, S
 from core import vk_session, send, MENU, log
-import sell, payment, support, admin
+import sell, payment, support, admin, chat
 
 logging.basicConfig(level=logging.INFO)
 
 
 def on_message(m):
     uid = m["from_id"]
+    if m["peer_id"] >= chat.CHAT_BASE: return chat.on_chat(m)  # беседа — свои правила (chat.py)
     if uid < 0 or m["peer_id"] != uid: return
     t = (m.get("text") or "").strip()
     if uid == cfg.ADMIN_ID:
@@ -31,7 +32,10 @@ def on_message(m):
     if t == "📋 Мои объявления": return sell.my_posts(uid)
     if t == "📜 Правила": return send(uid, sell.RULES, MENU)
     if t == "🆘 Поддержка": return support.enter(uid)
-    send(uid, "👋 Привет! Это Авто Рынок Black Russia, сервер Grozny.\nЖми «📝 Закинуть продажу».", MENU)
+    if t.lower() in ("инфо", "помощь", "команды"): return chat.dm_help(uid)
+    if t.lower() == "начать" or '"start"' in (m.get("payload") or ""):  # кнопка «Начать» в диалоге с сообществом
+        send(uid, "👋 Привет! Это Авто Рынок Black Russia, сервер Grozny.\nЖми «📝 Закинуть продажу».", MENU)
+    # всё остальное в личке бот игнорирует: отвечает только на кнопки
 
 
 def main():
@@ -42,7 +46,9 @@ def main():
             for ev in lp.listen():
                 try:
                     if ev.type == VkBotEventType.MESSAGE_NEW: on_message(ev.obj["message"])
-                    elif ev.type == VkBotEventType.MESSAGE_EVENT: admin.on_cb(ev.obj)
+                    elif ev.type == VkBotEventType.MESSAGE_EVENT:
+                        if ev.obj["payload"].get("a") == "mods": chat.on_cb(ev.obj)  # кнопка в беседе
+                        else: admin.on_cb(ev.obj)
                 except Exception: log.exception("handler")
         except Exception:
             log.exception("longpoll"); time.sleep(5)
