@@ -7,9 +7,6 @@ import config as cfg
 log = logging.getLogger("bot")
 vk_session = vk_api.VkApi(token=cfg.TOKEN)
 vk = vk_session.get_api()
-# Токен пользователя не нужен: публикация и загрузка фото идут токеном сообщества
-user_session = vk_session
-uvk = vk
 
 MENU = [["📝 Закинуть продажу"], ["📋 Мои объявления", "📜 Правила"], ["🆘 Поддержка"]]
 CANCEL = [["❌ Отмена"]]
@@ -45,6 +42,13 @@ def akb(a, i):
     k = VkKeyboard(inline=True)
     k.add_callback_button("✅ Да", C.POSITIVE, {"a": a, "ok": 1, "id": i})
     k.add_callback_button("❌ Нет", C.NEGATIVE, {"a": a, "ok": 0, "id": i})
+    return k.get_keyboard()
+
+
+def dkb(pid):
+    """Инлайн-кнопка «Опубликовал» под готовым постом для админа."""
+    k = VkKeyboard(inline=True)
+    k.add_callback_button("✅ Опубликовал", C.POSITIVE, {"a": "done", "id": pid})
     return k.get_keyboard()
 
 

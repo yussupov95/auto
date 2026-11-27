@@ -24,6 +24,7 @@ def on_cb(o):
     p = o["payload"]; a = p["a"]
     if a == "pay": txt = payment.decide(p["id"], p["ok"])
     elif a == "post": txt = sell.approve(p["id"], p["ok"])
+    elif a == "done": txt = sell.done(p["id"])
     elif a == "sup": txt = support.admin_cb(p)
     else: txt = "?"
     try:

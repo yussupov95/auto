@@ -1,9 +1,8 @@
-"""Продажа: анкета, модерация, публикация на стену."""
-import io, re, json, time
-import requests, vk_api
+"""Продажа: анкета, модерация, выдача готового поста админу для ручной публикации."""
+import re, json, time
 import config as cfg
 from db import db, U, S
-from core import uvk, user_session, send, akb, MENU, CANCEL, uname, photo_str, money, log
+from core import send, akb, dkb, MENU, CANCEL, uname, photo_str, money, log
 
 RULES = ("📜 Правила:\n• Только Black Russia, сервер Grozny\n• Без мата, оскорблений и ссылок\n"
          "• Только по теме: дома, авто, гаражи, аксессуары, материалы\n• Реальная цена и честное описание\n"
@@ -125,7 +124,7 @@ def submit(uid, d, us):
     bad = check(text)
     if bad: return reject(pid, bad)
     send(uid, "✅ Объявление отправлено на модерацию. Мы сообщим результат.", MENU)
-    send(cfg.ADMIN_ID, f"🆕 Объявление #{pid}. Опубликовать?\n\n{text}", att=",".join(d["photos"]), keyboard=akb("post", pid))
+    send(cfg.ADMIN_ID, f"🆕 Объявление #{pid}. Одобрить?\n\n{text}", att=",".join(d["photos"]), keyboard=akb("post", pid))
 
 
 def reject(pid, reason):
@@ -139,35 +138,35 @@ def reject(pid, reason):
     return True
 
 
-def publish(d):
-    """Фото загружаются в альбом сообщества токеном группы, затем пост уходит на стену."""
-    text = build(d)
-    atts = []
-    up = vk_api.VkUpload(user_session)
-    for u in d["urls"]:
-        img = io.BytesIO(requests.get(u, timeout=20).content)
-        ph = up.photo(img, album_id=cfg.ALBUM_ID, group_id=cfg.GROUP_ID)[0]
-        atts.append(f"photo{ph['owner_id']}_{ph['id']}")
-    r = uvk.wall.post(owner_id=-cfg.GROUP_ID, from_group=1, message=text, attachments=",".join(atts) or None)
-    return r["post_id"]
-
-
 def approve(i, ok):
-    """Решение админа по объявлению. Возвращает текст для всплывашки."""
+    """Решение админа по объявлению. Возвращает текст для всплывашки.
+    При одобрении бот НЕ публикует сам, а присылает админу готовый пост."""
     r = db.execute("SELECT * FROM posts WHERE id=?", (i,)).fetchone()
     if not r or r["status"] != "new": return "Уже обработано"
     if not ok:
         reject(i, "не прошло модерацию"); return "Отклонено"
-    try:
-        pid = publish(json.loads(r["data"])); url = f"https://vk.com/wall-{cfg.GROUP_ID}_{pid}"
-        db.execute("UPDATE posts SET status='published', url=? WHERE id=?", (url, i)); db.commit()
-        send(r["uid"], f"🎉 Ваше объявление #{i} опубликовано!\n{url}", MENU)
-        return "Опубликовано"
-    except Exception as e:
-        log.exception("publish"); return f"Ошибка публикации: {e}"[:190]
+    d = json.loads(r["data"])
+    db.execute("UPDATE posts SET status='approved' WHERE id=?", (i,)); db.commit()
+    # В сообщении [id|имя] превращается в обычное имя и при копировании теряет ссылку, поэтому даём прямую ссылку
+    text = build(d).replace(f"[id{d['uid']}|{d['name']}]", f"https://vk.com/id{d['uid']}")
+    send(cfg.ADMIN_ID, f"✅ Объявление #{i} одобрено. Скопируйте пост ниже и опубликуйте в группе "
+                       f"(фото сохраните из сообщения), затем нажмите «Опубликовал».")
+    send(cfg.ADMIN_ID, text, att=",".join(d["photos"]), keyboard=dkb(i))
+    send(r["uid"], f"✅ Объявление #{i} одобрено! Владелец опубликует его в группе в ближайшее время — мы сообщим.", MENU)
+    return "Одобрено — пост пришёл вам в сообщения"
+
+
+def done(i):
+    """Админ нажал «Опубликовал»: уведомляем продавца."""
+    r = db.execute("SELECT * FROM posts WHERE id=?", (i,)).fetchone()
+    if not r or r["status"] != "approved": return "Уже обработано"
+    url = f"https://vk.com/club{cfg.GROUP_ID}"
+    db.execute("UPDATE posts SET status='published', url=? WHERE id=?", (url, i)); db.commit()
+    send(r["uid"], f"🎉 Ваше объявление #{i} опубликовано в группе!\n{url}", MENU)
+    return "Продавец уведомлён"
 
 
 def my_posts(uid):
     rows = db.execute("SELECT id,status,url FROM posts WHERE uid=? ORDER BY id DESC LIMIT 5", (uid,)).fetchall()
-    em = {"new": "⏳ на модерации", "published": "✅ опубликовано", "rejected": "❌ отклонено"}
+    em = {"new": "⏳ на модерации", "approved": "🕓 одобрено, скоро выйдет", "published": "✅ опубликовано", "rejected": "❌ отклонено"}
     send(uid, "\n".join(f"#{r['id']} {em.get(r['status'])} {r['url'] or ''}" for r in rows) or "Пока пусто.", MENU)

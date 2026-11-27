@@ -1,19 +1,28 @@
-"""Настройки бота. Впиши значения тут или задай через переменные окружения."""
+"""Настройки бота. Токены задавай через переменные окружения хостинга
+(или впиши между кавычками, но тогда не публикуй этот файл нигде)."""
 import os, re
 
-# Ключ доступа сообщества (НОВЫЙ, старый был опубликован — отзови его!)
-# Права ключа: управление стеной, фотографии, сообщения
-TOKEN = os.getenv("VK_TOKEN", "vk1.a.RtkYURBS7g8VLtTfzJK5J6TAEXxeD8vHAwjXvYaGfirylT5p5DZYNsze1u-CgVklHe6Ub02kX4TsCsHxvkwG4wmz04WlDUiDUPtastcHM2fFybVYV0gDXB5-RqCr1VC3Zo5iVqzq29j6epwGdD3slxoIks4ukf9Rp2ztSoM6ODMU1G6VbgZ_c1WqzSZXNre78HGPLYx6C8TOVed9aTDP9g")
+
+def _env(name, default=""):
+    """Читает переменную и убирает случайные пробелы, переносы строк и кавычки."""
+    return os.getenv(name, default).strip().strip('"').strip("'").strip()
+
+
+# Токен СООБЩЕСТВА (Управление → Работа с API → Ключи доступа). Нужен для сообщений.
+TOKEN = _env("VK_TOKEN", "")
+
 GROUP_ID = int(os.getenv("VK_GROUP_ID", "243763847"))      # число без минуса
 ADMIN_ID = int(os.getenv("VK_ADMIN_ID", "609908758"))      # твой VK ID
-ALBUM_ID = int(os.getenv("VK_ALBUM_ID", "311310362"))      # альбом сообщества для фото объявлений
 BANK = os.getenv("BANK_NUMBER", "14214")  # игровой банк
 
 PRICE = 200_000      # цена публикации (игровые ₽)
 PRICE_REAL = 25      # цена публикации (реальные ₽)
-CARD = os.getenv("CARD", "2202208204178454")  # карта Сбер для реальных ₽ (впиши сюда или в переменную CARD)
+CARD = os.getenv("CARD", "2202208204178454")  # карта Сбер для реальных ₽
 SERVER = "Grozny"
 MAX_PHOTOS = 5
 CATS = ["Дом", "Автомобиль", "Гараж", "Аксессуар", "Материалы"]
 BAD = ["хуй", "хуе", "пизд", "бляд", "блят", "ебан", "ебат", "сука", "гандон", "мудак", "пидор", "долбо"]  # дополняй
-LINK = re.compile(r"(https?://|vk\.com|vk\.ru|t\.me|\.ru\b|\.com\b)", re.I)
+LINK = re.compile(r"(https?://|vk\.com|t\.me|\.ru\b|\.com\b)", re.I)
+
+if not TOKEN:
+    raise RuntimeError("Не задан VK_TOKEN (токен сообщества). Укажи его в переменных окружения.")
