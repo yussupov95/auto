@@ -9,11 +9,11 @@ def _env(name, default=""):
 
 
 # Токен СООБЩЕСТВА (Управление → Работа с API → Ключи доступа). Нужен для сообщений.
-TOKEN = _env("VK_TOKEN", "")
+TOKEN = _env("VK_TOKEN", "vk1.a.RtkYURBS7g8VLtTfzJK5J6TAEXxeD8vHAwjXvYaGfirylT5p5DZYNsze1u-CgVklHe6Ub02kX4TsCsHxvkwG4wmz04WlDUiDUPtastcHM2fFybVYV0gDXB5-RqCr1VC3Zo5iVqzq29j6epwGdD3slxoIks4ukf9Rp2ztSoM6ODMU1G6VbgZ_c1WqzSZXNre78HGPLYx6C8TOVed9aTDP9g")
 
 GROUP_ID = int(os.getenv("VK_GROUP_ID", "243763847"))      # число без минуса
 ADMIN_ID = int(os.getenv("VK_ADMIN_ID", "609908758"))      # твой VK ID
-BANK = os.getenv("BANK_NUMBER", "14214")  # игровой банк
+BANK = os.getenv("BANK_NUMBER", "333349")  # игровой банк
 
 PRICE = 200_000      # цена публикации (игровые ₽)
 PRICE_REAL = 25      # цена публикации (реальные ₽)
