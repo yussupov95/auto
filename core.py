@@ -7,9 +7,9 @@ import config as cfg
 log = logging.getLogger("bot")
 vk_session = vk_api.VkApi(token=cfg.TOKEN)
 vk = vk_session.get_api()
-# публикация на стену и загрузка фото работают только с токеном пользователя-админа
-user_session = vk_api.VkApi(token=cfg.USER_TOKEN or cfg.TOKEN)
-uvk = user_session.get_api()
+# Токен пользователя не нужен: публикация и загрузка фото идут токеном сообщества
+user_session = vk_session
+uvk = vk
 
 MENU = [["📝 Закинуть продажу"], ["📋 Мои объявления", "📜 Правила"], ["🆘 Поддержка"]]
 CANCEL = [["❌ Отмена"]]
