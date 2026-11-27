@@ -140,15 +140,15 @@ def reject(pid, reason):
 
 
 def publish(d):
+    """Фото загружаются в альбом сообщества токеном группы, затем пост уходит на стену."""
     text = build(d)
-    try:
-        r = uvk.wall.post(owner_id=-cfg.GROUP_ID, from_group=1, message=text, attachments=",".join(d["photos"]) or None)
-    except vk_api.ApiError:
-        up = vk_api.VkUpload(user_session); atts = []
-        for u in d["urls"]:
-            ph = up.photo_wall(io.BytesIO(requests.get(u, timeout=20).content), group_id=cfg.GROUP_ID)[0]
-            atts.append(f"photo{ph['owner_id']}_{ph['id']}")
-        r = uvk.wall.post(owner_id=-cfg.GROUP_ID, from_group=1, message=text, attachments=",".join(atts) or None)
+    atts = []
+    up = vk_api.VkUpload(user_session)
+    for u in d["urls"]:
+        img = io.BytesIO(requests.get(u, timeout=20).content)
+        ph = up.photo(img, album_id=cfg.ALBUM_ID, group_id=cfg.GROUP_ID)[0]
+        atts.append(f"photo{ph['owner_id']}_{ph['id']}")
+    r = uvk.wall.post(owner_id=-cfg.GROUP_ID, from_group=1, message=text, attachments=",".join(atts) or None)
     return r["post_id"]
 
 
